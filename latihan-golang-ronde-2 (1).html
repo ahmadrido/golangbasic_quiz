@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latihan Golang Ronde 2</title>
+<style>
+:root{--bg:#f5f7f4;--fg:#1c2421;--mut:#5d6b64;--card:#fff;--bd:#d5ddd8;--ac:#0b7a6b;--ok:#dcf3e6;--okb:#1d8a52;--bad:#fbe1e1;--badb:#c0392b;--code:#eaefec}
+@media(prefers-color-scheme:dark){:root{--bg:#141a18;--fg:#e6ede9;--mut:#9aaaa2;--card:#1d2522;--bd:#33403b;--ac:#4cc3b0;--ok:#16372a;--okb:#4cc38a;--bad:#3d1d1d;--badb:#ef7b6e;--code:#111715}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem;margin:4px 0 2px}
+.sub{color:var(--mut);margin:0 0 14px;font-size:.9rem}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;padding:11px;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:10px;font:inherit;font-weight:600}
+.tabs button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.bar{height:6px;background:var(--bd);border-radius:4px;overflow:hidden;margin:6px 0 12px}
+.bar i{display:block;height:100%;background:var(--ac)}
+.meta{color:var(--mut);font-size:.85rem}
+.q{font-weight:600;margin:6px 0 10px}
+pre{background:var(--code);padding:12px;border-radius:8px;overflow-x:auto;font:.85rem/1.5 ui-monospace,Menlo,Consolas,monospace;margin:8px 0;white-space:pre}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:13px;border:1.5px solid var(--bd);background:var(--card);color:var(--fg);border-radius:10px;font:inherit}
+.opt.ok{background:var(--ok);border-color:var(--okb)}
+.opt.bad{background:var(--bad);border-color:var(--badb)}
+.exp{display:none;margin:10px 0;padding:12px;border-left:4px solid var(--ac);background:var(--card);border-radius:6px}
+.btn{padding:12px 18px;border:0;border-radius:10px;background:var(--ac);color:#fff;font:inherit;font-weight:600;margin-top:6px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+textarea{width:100%;min-height:90px;border:1px solid var(--bd);border-radius:8px;padding:10px;background:var(--bg);color:var(--fg);font:.9rem ui-monospace,Menlo,Consolas,monospace}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+ul{padding-left:20px}
+.timer{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ac)}
+.timer.low{color:var(--badb)}
+</style>
+</head>
+<body>
+<main>
+<h1>Latihan Golang Ronde 2</h1>
+<p class="sub">Fokus: sintaks, pointer, SQL, status code, Docker. Bisa dibuka tanpa internet.</p>
+<div class="tabs"><button id="t1" class="on">Pilihan ganda (50)</button><button id="t2">Esai dan kode (6)</button></div>
+<section id="pg"></section>
+<section id="es" hidden></section>
+</main>
+<script>
+const PG=[
+{q:"Manakah deklarasi fungsi yang valid di Go?",o:["function add(a, b int) int {","def add(a, b int) int {","func add(a, b int) int {","fn add(a, b int) int {"],a:2,e:"Go memakai kata kunci func. Ini salah sintaks yang sering terlewat saat menulis di kertas."},
+{q:"Apa yang terjadi?",c:`x := 5
+x := 6`,o:["x menjadi 6","Error kompilasi: no new variables","Panic saat runtime","x tetap 5 tanpa error"],a:1,e:":= harus mendeklarasikan minimal satu variabel baru. Untuk mengubah nilai pakai = (x = 6)."},
+{q:"Apa masalah kode ini?",c:`n := 10
+if n = 10 {
+    fmt.Println("sepuluh")
+}`,o:["Tidak ada masalah","= adalah assignment, untuk membandingkan harus ==","Harus memakai kurung: if (n == 10)","fmt tidak boleh dipakai di if"],a:1,e:"Go membedakan = (mengisi nilai) dan == (membandingkan). Kurung pada if tidak diperlukan."},
+{q:"Apa output kode ini?",c:`func change(n int) { n = 99 }
+
+x := 1
+change(x)
+fmt.Println(x)`,o:["99","1","0","Error kompilasi"],a:1,e:"Go selalu pass by value, n hanya salinan. Agar x berubah, kirim pointer: func change(n *int) { *n = 99 } lalu change(&x)."},
+{q:"Apa output kode ini?",c:`func change(s []int) { s[0] = 99 }
+
+a := []int{1, 2, 3}
+change(a)
+fmt.Println(a)`,o:["[1 2 3]","[99 2 3]","[99]","Error kompilasi"],a:1,e:"Slice yang disalin masih menunjuk ke array yang sama, jadi perubahan elemen terlihat di luar fungsi."},
+{q:"Mengapa http.statusOK tidak bisa dipakai, dan apa yang benar?",o:["Seharusnya http.STATUSOK","Huruf kecil berarti tidak exported, yang benar http.StatusOK","Seharusnya http.Status.OK","Harus di-import terpisah"],a:1,e:"Nama berawalan huruf kecil tidak bisa diakses dari package lain. Itu sebabnya StatusBadRequest dan StatusNotFound diawali huruf kapital."},
+{q:"Apa yang terjadi saat kode ini di-compile?",c:`y := 5
+fmt.Println("halo")`,o:["Berjalan normal","Hanya warning","Error: y declared and not used","y otomatis bernilai 0"],a:2,e:"Variabel atau import yang tidak dipakai adalah error compile di Go."},
+{q:"Apa yang terjadi?",c:`ch := make(chan int)
+ch <- 1
+fmt.Println(<-ch)`,o:["Mencetak 1","Deadlock: all goroutines are asleep","Mencetak 0","Error kompilasi"],a:1,e:"Pada channel unbuffered, pengiriman menunggu penerima, tapi penerimanya ada di baris berikutnya pada goroutine yang sama. Solusi: kirim dari goroutine lain, atau pakai buffered channel make(chan int, 1)."},
+{q:"Apa output kode ini?",c:`type U struct {
+    name string
+}
+b, _ := json.Marshal(U{name: "Budi"})
+fmt.Println(string(b))`,o:[`{"name":"Budi"}`,"{}","Budi","Error kompilasi"],a:1,e:"Field berawalan huruf kecil tidak exported, jadi tidak ikut di-encode ke JSON. Pakai Name string dengan tag json."},
+{q:"Pasangan status code yang benar untuk (a) request tanpa token dan (b) sudah login tapi bukan admin?",o:["403 dan 401","401 dan 403","404 dan 403","401 dan 404"],a:1,e:"401 = belum terautentikasi. 403 = sudah login tetapi tidak punya hak akses."},
+{q:"DELETE berhasil dan server tidak mengirim body. Status code paling tepat?",o:["201","204","302","401"],a:1,e:"204 No Content. (200 juga diterima bila mengirim body.)"},
+{q:"Menampilkan user_id yang punya lebih dari 5 order. Lanjutan query yang benar setelah: SELECT user_id, COUNT(*) FROM orders",o:["WHERE COUNT(*) > 5 GROUP BY user_id","GROUP BY user_id HAVING COUNT(*) > 5","GROUP BY user_id WHERE COUNT(*) > 5","HAVING COUNT(*) > 5"],a:1,e:"WHERE tidak boleh berisi fungsi agregat. HAVING memfilter setelah GROUP BY, dan urutannya GROUP BY dulu baru HAVING."},
+{q:"Mengapa query ini error di PostgreSQL?",c:`SELECT u.name, SUM(o.total)
+FROM users u
+JOIN orders o ON o.user_id = u.id;`,o:["JOIN salah","Kolom non-agregat (u.name) harus ada di GROUP BY","SUM tidak boleh dipakai dengan JOIN","Alias u tidak boleh"],a:1,e:"Bila ada fungsi agregat, kolom biasa harus dikelompokkan: GROUP BY u.id, u.name."},
+{q:"Cara benar mencari email yang NULL?",o:["WHERE email = NULL","WHERE email IS NULL","WHERE email == NULL","WHERE email = ''"],a:1,e:"NULL bukan nilai biasa, bandingkan dengan IS NULL atau IS NOT NULL. email = '' hanya mencari string kosong."},
+{q:"Apa beda RUN dan CMD di Dockerfile?",o:["Sama saja","RUN dijalankan saat image dibuat, CMD dijalankan saat container dijalankan","RUN untuk container, CMD untuk image","CMD hanya untuk database"],a:1,e:"RUN = saat build (misalnya go build). CMD = perintah default saat container start."},
+{q:"Apa fungsi COPY --from=builder /app/server . ?",o:["Menyalin file dari komputer ke container","Mengambil file server dari tahap builder ke tahap sekarang","Menyalin container ke image","Mengunduh dari GitHub"],a:1,e:"Inti multi-stage: hasil build diambil dari tahap pertama, sedangkan compiler dan source tidak ikut ke image akhir."},
+{q:"docker run -p 3000:8080 myapp. Aplikasi diakses di...",o:["localhost:8080","localhost:3000","Keduanya sekaligus","Tidak bisa diakses"],a:1,e:"Format -p host:container. Port 3000 di komputermu diteruskan ke port 8080 di container."},
+{q:"Di docker-compose, database punya nama service db. Aplikasi terhubung memakai host...",o:["localhost","db","127.0.0.1","0.0.0.0"],a:1,e:"Antar container di jaringan compose dipakai nama service. localhost berarti container aplikasi itu sendiri."},
+{q:"Commit buruk sudah di-push ke main dan dipakai tim. Cara aman membatalkannya?",o:["git reset --hard lalu force push","git revert <hash>","git stash","git clone ulang"],a:1,e:"revert membuat commit baru yang membatalkan perubahan tanpa menulis ulang history."},
+{q:"recover() hanya efektif jika dipanggil...",o:["Di main saja","Di dalam fungsi yang dijalankan lewat defer","Sebelum panic terjadi","Di goroutine lain"],a:1,e:"recover hanya bekerja di dalam fungsi yang di-defer, makanya pola umumnya defer func() { if r := recover(); r != nil {...} }()."}
+,
+{q:"Berapa len(s)?",c:`var s []int
+s = append(s, 1)
+fmt.Println(len(s))`,o:["Panic karena s nil","1","0","Error kompilasi"],a:1,e:"Slice nil aman di-append. Berbeda dengan map nil yang panic saat ditulis."},
+{q:"Apa yang terjadi?",c:`s := []int{1, 2, 3}
+append(s, 4)
+fmt.Println(s)`,o:["[1 2 3 4]","[1 2 3]","Error kompilasi: hasil append tidak dipakai","Panic"],a:2,e:"append mengembalikan slice baru, hasilnya harus ditampung: s = append(s, 4)."},
+{q:"Apa output kode ini?",c:`m := map[string]int{"a": 1}
+v, ok := m["b"]
+fmt.Println(v, ok)`,o:["0 false","nil false","1 true","Panic"],a:0,e:"Key tidak ada: v bernilai zero value (0) dan ok bernilai false."},
+{q:"Apa output kode ini?",c:`s := "é"
+fmt.Println(len(s))`,o:["1","2","3","0"],a:1,e:"len menghitung byte, dan é memakai 2 byte di UTF-8. Untuk jumlah karakter pakai len([]rune(s))."},
+{q:"Apa output kode ini?",c:`type C struct{ n int }
+func (c C) Inc() { c.n++ }
+
+x := C{}
+x.Inc()
+fmt.Println(x.n)`,o:["1","0","Error kompilasi","Panic"],a:1,e:"Value receiver bekerja pada salinan. Pakai pointer receiver func (c *C) Inc() agar n berubah."},
+{q:"Tipe Dog punya method Speak() string. Interface Animal berisi Speak() string. Apa yang perlu ditulis agar Dog memenuhi Animal?",o:["Dog implements Animal","Tidak perlu apa-apa, otomatis terpenuhi","Dog extends Animal","Mendaftarkan di init()"],a:1,e:"Interface di Go dipenuhi secara implisit bila method-nya lengkap."},
+{q:"Cara membungkus error dengan konteks tambahan sambil tetap bisa dicek dengan errors.Is?",o:[`fmt.Errorf("gagal: %v", err)`,`fmt.Errorf("gagal: %w", err)`,`errors.New("gagal: " + err.Error())`,"panic(err)"],a:1,e:"%w membungkus error asli sehingga errors.Is dan errors.As masih menemukannya. %v hanya mengubahnya menjadi teks."},
+{q:"Apa output kode ini?",c:`x := 1
+defer fmt.Println(x)
+x = 2`,o:["1","2","0","Tidak mencetak apa pun"],a:0,e:"Argumen defer dievaluasi saat baris defer dijalankan (x masih 1), meski pemanggilannya baru di akhir fungsi."},
+{q:"Apa output kode ini?",c:`switch 2 {
+case 1:
+    fmt.Print("a")
+case 2:
+    fmt.Print("b")
+case 3:
+    fmt.Print("c")
+}`,o:["b","bc","abc","Error: break wajib"],a:0,e:"Go tidak fallthrough otomatis. Hanya case yang cocok yang dijalankan."},
+{q:"Zero value dari bool dan pointer berturut-turut?",o:["true dan nil","false dan nil","false dan 0","nil dan nil"],a:1,e:"bool = false, pointer = nil, int = 0, string = kosong."},
+{q:"Di mana wg.Add(1) sebaiknya dipanggil?",o:["Di dalam goroutine, setelah mulai","Sebelum go func() dijalankan","Setelah wg.Wait()","Tidak perlu dipanggil"],a:1,e:"Add dipanggil sebelum goroutine dimulai agar Wait tidak lolos terlalu cepat. Done dipanggil di dalam goroutine (biasanya lewat defer)."},
+{q:"Pola yang aman untuk memakai Mutex?",o:["mu.Lock(); defer mu.Unlock()","mu.Unlock(); defer mu.Lock()","mu.Lock() saja","defer mu.Lock()"],a:0,e:"defer memastikan Unlock tetap terpanggil walau fungsi return lebih awal."},
+{q:"Apa output kode ini?",c:`ch := make(chan int, 2)
+ch <- 1
+ch <- 2
+fmt.Println(len(ch))`,o:["0","1","2","Deadlock"],a:2,e:"Buffered channel menampung 2 nilai tanpa penerima. Pengiriman ketiga baru akan memblokir."},
+{q:"select dengan time.After dipakai untuk...",o:["Mengurutkan channel","Menunggu beberapa channel sekaligus dan memberi batas waktu (timeout)","Menutup channel","Membuat goroutine"],a:1,e:"select memilih case yang lebih dulu siap, sehingga cocok untuk timeout."},
+{q:"Flag untuk mendeteksi race condition saat menjalankan program?",o:["go run -debug","go run -race","go vet -race-off","go build -safe"],a:1,e:"go run -race . atau go test -race ./... akan melaporkan akses data bersama yang tidak aman."},
+{q:"Mengubah hanya field email pada user. Method HTTP yang paling sesuai?",o:["POST","PATCH","GET","HEAD"],a:1,e:"PATCH untuk update sebagian, PUT untuk mengganti seluruh resource."},
+{q:"Mana yang BUKAN idempotent?",o:["GET","PUT","DELETE","POST"],a:3,e:"POST dua kali bisa membuat dua data. GET, PUT, dan DELETE hasilnya sama bila diulang."},
+{q:"GET /products/999 tetapi produk tidak ada. Status code yang tepat?",o:["200 dengan body kosong","400","404","500"],a:2,e:"404 Not Found. 400 untuk request yang salah format, 500 untuk kesalahan di server."},
+{q:"Di Gin, cara membaca query string ?page=2?",o:[`c.Param("page")`,`c.Query("page")`,`c.Body("page")`,`c.Get("page")`],a:1,e:"c.Param untuk path (/users/:id), c.Query untuk query string."},
+{q:"c.ShouldBindJSON(&x) dipakai untuk...",o:["Mengirim JSON ke client","Membaca body JSON request ke struct dan memvalidasi tag binding","Membuat route","Menutup server"],a:1,e:"Bila JSON tidak valid atau field wajib kosong, ia mengembalikan error dan kamu balas 400."},
+{q:"Di middleware Gin, c.Next() berfungsi...",o:["Menghentikan request","Melanjutkan ke handler berikutnya, lalu kembali ke middleware setelah selesai","Mengulang request","Menutup koneksi"],a:1,e:"Kode sebelum c.Next() jalan sebelum handler, kode sesudahnya jalan setelah handler (cocok untuk logging durasi)."},
+{q:"Bentuk handler pada Fiber (v2)?",o:["func(c *gin.Context)","func(c *fiber.Ctx) error","func(w http.ResponseWriter)","func(c echo.Context)"],a:1,e:"Fiber dan Echo mengembalikan error dari handler, sedangkan Gin tidak mengembalikan apa pun."},
+{q:"Placeholder parameter query PostgreSQL pada database/sql?",o:["?","$1, $2","@p1","%s"],a:1,e:"PostgreSQL memakai $1, $2. MySQL memakai ?. Jangan menyambung string dengan input user."},
+{q:"QueryRow(...).Scan(...) tidak menemukan baris. Error yang dikembalikan?",o:["nil","sql.ErrNoRows","io.EOF","panic"],a:1,e:"Cek dengan errors.Is(err, sql.ErrNoRows), lalu balas 404 di API."},
+{q:"Setelah db.Query(...) mengembalikan rows, apa yang wajib dilakukan?",o:["defer rows.Close()","Tidak ada","rows.Free()","db.Close()"],a:0,e:"Lupa menutup rows membuat koneksi tidak kembali ke pool (kebocoran koneksi)."},
+{q:"DELETE FROM users; tanpa WHERE akan...",o:["Menghapus satu baris","Menghapus seluruh baris di tabel","Error","Menghapus tabelnya"],a:1,e:"Seluruh baris terhapus, tabel tetap ada. Yang menghapus tabel adalah DROP TABLE."},
+{q:"Fungsi foreign key?",o:["Mempercepat semua query","Menjaga relasi: nilainya harus mengacu ke primary key tabel lain","Menggantikan primary key","Mengenkripsi kolom"],a:1,e:"Contoh: orders.user_id harus ada di users.id."},
+{q:"Perintah untuk melihat log container bernama web?",o:["docker log web","docker logs web","docker view web","docker cat web"],a:1,e:"Pelengkap: docker ps (daftar container), docker exec -it web sh (masuk container)."},
+{q:"Mengapa COPY go.mod go.sum ./ dan RUN go mod download ditulis sebelum COPY . . ?",o:["Aturan wajib Docker","Agar layer dependency ter-cache dan build berikutnya lebih cepat bila hanya kode yang berubah","Supaya image lebih besar","Agar port terbuka"],a:1,e:"Docker memakai cache per layer. Dependency jarang berubah, jadi tidak perlu diunduh ulang tiap build."},
+{q:"Perbedaan git fetch dan git pull?",o:["Sama persis","fetch hanya mengunduh perubahan, pull = fetch lalu merge","pull hanya mengunduh, fetch menggabungkan","fetch menghapus branch"],a:1,e:"fetch aman karena belum mengubah branch kerjamu."}
+];
+const ES=[
+{q:"Tulis Dockerfile multi-stage untuk aplikasi Go, lalu jelaskan keuntungannya dalam 2 kalimat.",a:`FROM golang:1.23 AS builder
+WORKDIR /app
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -o server .
+
+FROM alpine:3.20
+WORKDIR /app
+COPY --from=builder /app/server .
+EXPOSE 8080
+CMD ["./server"]
+
+Keuntungan: image akhir jauh lebih kecil karena hanya berisi binary, tanpa compiler dan source code. Lebih cepat di-deploy dan lebih aman. Menyalin go.mod lebih dulu juga memanfaatkan layer cache.`},
+{q:"Tulis query: tampilkan nama user yang punya lebih dari 2 order beserta jumlah ordernya, urut dari yang terbanyak. Tabel users(id, name), orders(id, user_id, total).",a:`SELECT u.name, COUNT(o.id) AS jumlah_order
+FROM users u
+JOIN orders o ON o.user_id = u.id
+GROUP BY u.id, u.name
+HAVING COUNT(o.id) > 2
+ORDER BY jumlah_order DESC;`},
+{q:"Tulis fungsi Sum(nums []int) (int, error) yang mengembalikan error bila slice kosong, lalu tunjukkan cara memanggil dan menangani error-nya.",a:`func Sum(nums []int) (int, error) {
+    if len(nums) == 0 {
+        return 0, errors.New("slice kosong")
+    }
+    total := 0
+    for _, n := range nums {
+        total += n
+    }
+    return total, nil
+}
+
+hasil, err := Sum([]int{1, 2, 3})
+if err != nil {
+    log.Fatal(err)
+}
+fmt.Println(hasil) // 6`},
+{q:"Buat endpoint POST /products dengan Gin: baca JSON, kembalikan 400 bila tidak valid (nama wajib), dan 201 beserta JSON bila sukses.",a:`type Product struct {
+    ID    int     \`json:"id"\`
+    Name  string  \`json:"name" binding:"required"\`
+    Price float64 \`json:"price"\`
+}
+
+r := gin.Default()
+r.POST("/products", func(c *gin.Context) {
+    var p Product
+    if err := c.ShouldBindJSON(&p); err != nil {
+        c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+        return
+    }
+    p.ID = 1
+    c.JSON(http.StatusCreated, p)
+})
+r.Run(":8080")`},
+{q:"Tulis kode: satu goroutine mengirim angka 1 sampai 3 ke channel lalu menutupnya, dan main mencetak semua angka itu.",a:`ch := make(chan int)
+
+go func() {
+    for i := 1; i <= 3; i++ {
+        ch <- i
+    }
+    close(ch)
+}()
+
+for v := range ch {
+    fmt.Println(v)
+}`},
+{q:"Jelaskan REST API dengan kata-katamu sendiri dalam 3 kalimat, termasuk 2 prinsipnya dan status code untuk POST sukses.",a:`REST adalah gaya arsitektur untuk membangun API di atas HTTP, menghubungkan client (web, mobile) dengan server. Resource diidentifikasi lewat URL (contoh /products/:id), method HTTP dipakai sesuai makna (GET ambil, POST buat, PUT ubah, DELETE hapus), dan komunikasinya stateless: setiap request membawa semua informasi yang dibutuhkan, biasanya dalam JSON. POST yang sukses membuat data baru mengembalikan 201 Created, dan input yang salah mengembalikan 400.`}
+];
+const $=s=>document.querySelector(s);
+const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+let i=0,score=0,miss=[],lock=false,phase='intro',left=2400,tm=null,over=false;
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+function prep(){shuffle(PG);PG.forEach(p=>{const t=p.o[p.a];p.o=shuffle(p.o.slice());p.a=p.o.indexOf(t)})}
+function start(){prep();i=0;score=0;miss=[];left=2400;over=false;phase='run';clearInterval(tm);tm=setInterval(tick,1000);show()}
+function endNow(){clearInterval(tm);phase='done';show()}
+function tick(){left--;const t=$('#tm');if(t){t.textContent='Sisa waktu '+fmt(Math.max(left,0));t.classList.toggle('low',left<=300)}
+  if(left<=0){over=true;for(let k=(lock?i+1:i);k<PG.length;k++)miss.push(k);endNow()}}
+function show(){
+  const box=$('#pg');box.textContent='';
+  if(phase==='intro'){
+    box.append(mk('h2',null,'Simulasi 50 soal, 40 menit'));
+    box.append(mk('p',null,'Urutan soal dan pilihan jawaban diacak. Timer berjalan sejak kamu menekan Mulai dan tidak bisa dijeda. Soal yang belum dijawab saat waktu habis dihitung salah.'));
+    const b=mk('button','btn','Mulai');b.onclick=start;box.append(b);return;
+  }
+  if(phase==='done'){
+    box.append(mk('h2',null,'Skor: '+score+' / '+PG.length));
+    box.append(mk('p','meta',over?'Waktu habis (40 menit).':'Selesai dalam '+fmt(2400-left)+' dari 40:00.'));
+    if(miss.length){
+      box.append(mk('p','meta','Soal yang perlu diulang:'));
+      const ul=mk('ul');
+      miss.forEach(k=>ul.append(mk('li',null,(k+1)+'. '+PG[k].q+' Jawaban: '+PG[k].o[PG[k].a])));
+      box.append(ul);
+    }else box.append(mk('p',null,'Semua benar. Lanjut ke Esai dan kode.'));
+    const b=mk('button','btn','Ulangi dari awal');
+    b.onclick=()=>{phase='intro';show()};box.append(b);return;
+  }
+  const p=PG[i];lock=false;
+  const t=mk('div','timer'+(left<=300?' low':''),'Sisa waktu '+fmt(left));t.id='tm';box.append(t);
+  box.append(mk('div','meta','Soal '+(i+1)+' dari '+PG.length+', skor '+score));
+  const bar=mk('div','bar'),fill=mk('i');fill.style.width=(i/PG.length*100)+'%';bar.append(fill);box.append(bar);
+  box.append(mk('p','q',p.q));
+  if(p.c)box.append(mk('pre',null,p.c));
+  p.o.forEach((t,k)=>{const b=mk('button','opt','ABCD'[k]+'. '+t);b.onclick=()=>pick(k,b);box.append(b)});
+  const ex=mk('div','exp');ex.id='ex';box.append(ex);
+  const n=mk('button','btn',i===PG.length-1?'Lihat skor':'Soal berikutnya');n.id='nx';n.hidden=true;n.onclick=()=>{i++;if(i>=PG.length)endNow();else show();scrollTo(0,0)};box.append(n);
+}
+function pick(k,b){
+  if(lock)return;lock=true;const p=PG[i];
+  document.querySelectorAll('.opt')[p.a].classList.add('ok');
+  if(k===p.a)score++;else{b.classList.add('bad');miss.push(i)}
+  const ex=$('#ex');ex.textContent=(k===p.a?'Benar. ':'Belum tepat. ')+p.e;ex.style.display='block';
+  $('#nx').hidden=false;
+}
+function esai(){
+  const box=$('#es');box.textContent='';
+  box.append(mk('p','sub','Tulis jawabanmu di kertas atau kotak di bawah, baru buka jawaban untuk dibandingkan.'));
+  ES.forEach((e,k)=>{
+    const c=mk('div','card');
+    c.append(mk('div','meta','Soal '+(k+1)),mk('p','q',e.q));
+    const ta=mk('textarea');ta.placeholder='Tulis jawabanmu di sini...';c.append(ta);
+    const pre=mk('pre',null,e.a);pre.hidden=true;
+    const b=mk('button','btn','Lihat jawaban');
+    b.onclick=()=>{pre.hidden=!pre.hidden;b.textContent=pre.hidden?'Lihat jawaban':'Sembunyikan jawaban'};
+    c.append(b,pre);box.append(c);
+  });
+}
+function tab(n){
+  $('#pg').hidden=n!==1;$('#es').hidden=n!==2;
+  $('#t1').classList.toggle('on',n===1);$('#t2').classList.toggle('on',n===2);
+}
+$('#t1').onclick=()=>tab(1);$('#t2').onclick=()=>tab(2);
+show();esai();
+</script>
+</body>
+</html>
